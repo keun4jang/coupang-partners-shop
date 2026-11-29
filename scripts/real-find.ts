@@ -4,14 +4,15 @@
  *
  *   tsx scripts/real-find.ts search "<검색어>"                → 결과 10개를 보여 주기만 한다(저장 안 함)
  *   tsx scripts/real-find.ts add "<검색어>" <쿠팡 productId> [카테고리]
- *        → 같은 검색을 한 번 더 해서 그 상품을 products 에 넣고(이미 있으면 그대로) 실제 영상용 번호를 매긴다.
+ *        → search 때 적어 둔 결과에서 그 상품을 꺼내 products 에 넣고(이미 있으면 그대로) 실제 영상용 번호를 매긴다. 적어 둔 결과가 없을 때만 한 번 검색한다.
  *
  * 번호는 real-number.ts 와 같은 모양(video_status=completed · manual · "[실제영상]" · 번호 페이지는 게시 때 열림)이라 렌더 작업이 집어 가지 않는다.
  */
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.local", quiet: true });
 dotenv.config({ quiet: true });
-import { loadCoupangCredsFromSettings, priceText, searchProducts } from "../src/lib/coupang";
+import { loadCoupangCredsFromSettings, priceText, searchProducts, type CoupangProduct } from "../src/lib/coupang";
+import { getSetting, setSetting } from "../src/lib/settings";
 import { findPolicyIssues } from "../src/lib/policy";
 import { supabaseAdmin } from "../src/lib/supabase";
 import { createVideoItem } from "../src/lib/videoItems";
@@ -25,8 +26,25 @@ async function main() {
   if (!["search", "add"].includes(mode) || keyword.length < 2 || keyword.length > 40) {
     throw new Error('사용: real-find.ts search "<검색어>"  |  real-find.ts add "<검색어>" <productId> [카테고리]');
   }
-  await loadCoupangCredsFromSettings();
-  const items = await searchProducts(keyword, 10); // 쿠팡 호출은 이 한 번뿐
+  // search 결과는 app_settings 에 잠깐 적어 둔다 → add 는 같은 검색어면 쿠팡을 다시 부르지 않는다(검색 결과는 날마다 바뀐다 - 11/29 에 겪음).
+  const CACHE_KEY = "real_find_last";
+  let items: CoupangProduct[] | null = null;
+  if (mode === "add") {
+    try {
+      const c = JSON.parse((await getSetting(CACHE_KEY)) ?? "null") as { keyword: string; items: CoupangProduct[] } | null;
+      if (c && c.keyword === keyword && c.items.some((p) => p.productId === Number(pidRaw))) {
+        items = c.items;
+        console.log("저장해 둔 검색 결과 사용(쿠팡 호출 없음)");
+      }
+    } catch {
+      // 저장된 결과가 없거나 깨졌으면 아래에서 한 번 검색한다
+    }
+  }
+  if (!items) {
+    await loadCoupangCredsFromSettings();
+    items = await searchProducts(keyword, 10); // 쿠팡 호출은 이 한 번뿐
+    await setSetting(CACHE_KEY, JSON.stringify({ keyword, at: new Date().toISOString(), items }));
+  }
   console.log(`검색어 "${keyword}" 결과 ${items.length}개`);
   items.forEach((p, i) => {
     console.log(`FOUND ${i + 1} | ${p.productId} | ${priceText(p.productPrice)} | ${p.isRocket ? "로켓" : "-"} | ${p.productName} | ${p.productImage}`);
