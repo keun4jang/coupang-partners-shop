@@ -48,6 +48,9 @@
   **11/27 사장님 "추천대로 진행" = "영상 먼저" 방식 승인**: ① 1688 에서 사용 장면이 좋은 영상을 먼저 고른다 ② `gh workflow run real-find.yml -f mode=search -f keyword="…"` 로 쿠팡에서 같은 물건을 찾는다(결과 10개, FOUND 줄에 productId·이름·사진 주소)
   ③ 사진으로 같은 물건인지 확인 뒤 `-f mode=add -f keyword="같은 검색어" -f product_id=… -f category=…` → 로그 "번호: N" ④ docs/real-videos/N.json 써서 제작·대기열. 쿠팡 호출은 실행당 1회(장부 경유), 영상 하나에 2회까지만.
   동작 확인(11/27, search 1회): "창틀 청소 도구" → 루바르 창틀틈새 청소브러시(8777241245) 등 스펀지형 10개. **첫 후보**: 1688 offer/711541255151 의 창틀 스펀지 청소 영상(36초, 사용 장면 좋음, 중국어 자막 위치가 바뀌니 장면별 crop 필요 - 파일은 지웠으니 다시 받기) ↔ 위 검색 결과 중 모양 같은 것.
+  **11/29 "영상 먼저" 1호 게시 완료 - 711 창틀 틈새 청소 도구**(테일스타, cpid 8151323896, 청소템): https://youtube.com/shorts/8sTg-lltH3Q · https://www.instagram.com/reel/DgVE-jHpHAX/ . 새 PC 에서 1688 받기 → real-find → 제작 → 대기열 게시까지 전 과정 확인. 원본 삭제.
+  주의로 남길 것: 영상 속 도구는 흰색·둥근 모양, 쿠팡 상품은 연회색·각진 모양(같은 종류, 금형 다름) - 사장님께 알림. 쿠팡 검색은 이번에 3회 씀(처음 고른 상품이 이틀 뒤 결과에서 빠져서) → real-find 가 검색 결과를 app_settings `real_find_last` 에 적어 두고 add 는 다시 검색하지 않게 고침(앞으로 영상당 1회).
+  새 PC 로그인 상태(11/29): 도매꾹 로그인됨, 1688 열림(캡차 없음), **쿠팡 윙은 로그아웃 상태**(본인 상품 번호 읽을 때 사장님 로그인 필요). 크롬 다운로드는 묻는 창 없이 저장됨.
   **11/27 게시 완료(대기열로 자동)**: 605 사이드백(본인 상품) https://youtube.com/shorts/hUPTvG6hXFo · https://www.instagram.com/reel/DgPOEdXiwi_/ / 676 선풍기 청소 솔 https://youtube.com/shorts/YptRPbA3tWM · https://www.instagram.com/reel/DgPOes3pzA7/ . PC 원본 삭제함. **대기 영상 없음.**
 - **11/26 사장님: "이제 이런 류 영상(꿀팁) 안 만들고 안 올려도 돼. 바뀐 실사용 영상 릴스만 올리자"** → render-worker(render.yml) 예약 끔. 자동 꿀팁·드라마 발행 중단. 스카우트(상품 수집)·지표·진단은 그대로.
   **11/26 사장님 "추천대로 진행"**: 스카우트도 끔(scout.yml 예약 끔 + vercel.json 의 /api/cron/scout 제거 - 상품이 이미 540개쯤, 쿠팡 API 호출을 줄임. 되살리려면 `gh workflow enable scout.yml`). 11/29 병맛 드라마 판정 루틴은 끄고, 주간 판정표(월 09:47)는 실제 사용 영상 기준으로 문구를 바꿈.
