@@ -50,17 +50,18 @@ if ($ghOk) {
 if (-not (Test-Tool "claude")) { $todo += "Claude Code 설치와 로그인 (설치 뒤 이 폴더에서 claude)" }
 
 # 게시 대기열 예약 작업: 매일 17:15 와 로그인할 때 renders/real/wait-번호.mp4 를 차례로 게시(Claude 가 꺼져 있어도 돈다)
-$bash = $null
-foreach ($p in @("C:\Program Files\Git\bin\bash.exe", "C:\Program Files (x86)\Git\bin\bash.exe")) { if (Test-Path $p) { $bash = $p; break } }
-if (-not $bash) { $c = Get-Command bash -ErrorAction SilentlyContinue; if ($c) { $bash = $c.Source } }
-if ($bash) {
-  $posix = "/" + $root.Substring(0,1).ToLower() + ($root.Substring(2) -replace "\\", "/")
-  $run = "`"$bash`" -lc `"cd '$posix' && bash scripts/real-publish-queue.sh`""
-  schtasks /Create /F /TN "Salimtem-PublishQueue-Daily" /SC DAILY /ST 17:15 /TR $run | Out-Null
-  schtasks /Create /F /TN "Salimtem-PublishQueue-Logon" /SC ONLOGON /DELAY 0003:00 /TR $run | Out-Null
-  if ($LASTEXITCODE -eq 0) { Write-Host "[등록] 게시 대기열 예약 작업(매일 17:15, 로그인 3분 뒤)" }
-  else { $todo += "예약 작업 등록 실패 - 관리자 권한 터미널에서 이 스크립트를 다시 실행(로그인 때 실행 작업은 관리자 권한이 필요할 수 있음)" }
-} else { $todo += "Git Bash(bash.exe)를 못 찾아 게시 대기열 예약 작업을 등록하지 못했습니다" }
+$cmd = Join-Path $root "scripts\publish-queue.cmd"
+try {
+  $action = New-ScheduledTaskAction -Execute $cmd -WorkingDirectory $root
+  $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 3)
+  Register-ScheduledTask -TaskName "Salimtem-PublishQueue-Daily" -Action $action -Settings $set -Trigger (New-ScheduledTaskTrigger -Daily -At "17:15") -Force -ErrorAction Stop | Out-Null
+  Write-Host "[등록] 게시 대기열 예약 작업(매일 17:15, 놓치면 켜진 뒤 바로)"
+} catch { $todo += "게시 대기열 예약 작업 등록 실패: $($_.Exception.Message)" }
+try {
+  $lt = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"; $lt.Delay = "PT3M"
+  Register-ScheduledTask -TaskName "Salimtem-PublishQueue-Logon" -Action $action -Settings $set -Trigger $lt -Force -ErrorAction Stop | Out-Null
+  Write-Host "[등록] 게시 대기열 예약 작업(로그인 3분 뒤)"
+} catch { Write-Host "[건너뜀] 로그인 때 실행 작업은 관리자 권한이 필요해 등록하지 않았습니다(매일 17:15 작업이 놓친 실행을 대신합니다)" }
 
 Write-Host ""
 Write-Host "=== 사장님이 직접 하실 일 ==="

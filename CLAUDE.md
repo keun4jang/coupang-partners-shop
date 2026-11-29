@@ -106,6 +106,8 @@
    **게시 대기열 예약 작업 등록**(매일 17:15·로그인 3분 뒤 `scripts/real-publish-queue.sh` - Claude 가 꺼져 있어도 대기 영상이 올라간다). 여러 번 돌려도 된다.
 3. 스크립트가 마지막에 알려 주는 "사장님이 직접 하실 일"(GitHub·Claude 로그인, 크롬 확장과 1688·윙·도매꾹 로그인, 크롬 다운로드 저장 위치 묻기 끄기, 절전 끄기)을 한다.
 4. `이어하기.cmd` 를 두 번 누른다. 옮기기 전에 예전 PC 의 대기 영상(renders/real/wait-*.mp4)은 다 게시해 비우는 것이 가장 깔끔하다(남았으면 같은 자리로 복사).
+- **2026-11-29 이사 완료**: 지금 PC 는 `D:\KEUN claude\projects\coupang-partners-shop`(윈도우 계정 User). 준비 스크립트 실행·예약 작업 등록(`Salimtem-PublishQueue-Daily` 매일 17:15, `-Logon` 로그인 3분 뒤 → `scripts\publish-queue.cmd`, 기록 `renders/real/queue-task.log`)까지 확인.
+  폴더를 통째로 복사해 오면 이미 게시한 `wait-번호.mp4` 가 딸려 올 수 있다 - publish-log.txt 에 "게시 완료"가 있는 번호의 대기 파일은 지운다(안 지우면 같은 영상이 또 올라간다).
 - 저장소에 없는 PC 전용 자리: `renders/`(글꼴·대기 영상·게시 기록), `incoming-videos/`(받아 둔 원본), 크롬 로그인. 나머지는 전부 GitHub·Vercel·Supabase 에 있다.
 
 ## 새 계정에서 시작하는 법
