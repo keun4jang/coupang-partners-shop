@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 14px/1.5 "Malgun Gothic", sans-serif; width: 280px; margin: 12px; color: #222; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-top: 1px solid #eee; }
+  .in { color: #188038; } .out, .rest { color: #D93025; } .unknown { color: #888; }
+  small { display: block; color: #777; }
+  a { color: #1a73e8; }
+  button { margin-top: 10px; width: 100%; padding: 6px; }
+  p { color: #777; font-size: 12px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<h1>로그인 유지</h1>
+<div id="list"></div>
+<button id="now">지금 확인</button>
+<p>3시간마다 한 번 확인합니다. 로그아웃이면 사이트 이름을 눌러 직접 로그인해 주세요. 쿠팡 윙은 여기서 다루지 않습니다.</p>
+<script src="popup.js"></script>
+</body>
+</html>
