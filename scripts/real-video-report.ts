@@ -41,6 +41,12 @@ async function main() {
     if (!pageToken) break;
   }
 
+  // 지금 조회수(실시간) - Analytics 는 2~3일 늦게 채워져서 최근 영상이 0으로 보인다(2026-11-30 실측: 622번 Analytics 0 · 실제 122)
+  const liveViews = new Map<string, number>();
+  for (let i = 0; i < vids.length; i += 50) {
+    const r = await yt.videos.list({ part: ["statistics"], id: vids.slice(i, i + 50).map((v) => v.id) });
+    for (const it of r.data.items ?? []) liveViews.set(it.id!, Number(it.statistics?.viewCount ?? 0));
+  }
   const today = new Date().toISOString().slice(0, 10);
   console.log(`── 최근 ${DAYS}일 유튜브 업로드 ${vids.length}편 (실제 영상은 제목으로 번호 짝짓기) ──`);
   for (const v of vids.sort((a, b) => a.at.localeCompare(b.at))) {
@@ -58,7 +64,7 @@ async function main() {
     }
     const kind = cfg ? (cfg.own ? "실제·본인" : "실제·파트너스") : "자동";
     console.log(
-      `${v.at.slice(5, 16).replace("T", " ")} ${kind.padEnd(7)} ${cfg ? `${cfg.number}번` : "   -"} 조회 ${String(views).padStart(5)} · 유효 ${views ? Math.round((engaged / views) * 100) : 0}% · 끝까지 ${Math.round(pct)}% · 평균 ${Math.round(dur)}초 | ${v.title.slice(0, 50)} | ${v.id}`
+      `${v.at.slice(5, 16).replace("T", " ")} ${kind.padEnd(7)} ${cfg ? `${cfg.number}번` : "   -"} 지금 조회 ${String(liveViews.get(v.id) ?? 0).padStart(5)} · (분석 반영 ${views}) · 유효 ${views ? Math.round((engaged / views) * 100) : 0}% · 끝까지 ${Math.round(pct)}% · 평균 ${Math.round(dur)}초 | ${v.title.slice(0, 50)} | ${v.id}`
     );
   }
   const missing = cfgs.filter((c) => c.title && !vids.some((v) => v.title.startsWith(c.title!.slice(0, 12)) || c.title!.startsWith(v.title.slice(0, 12))));
