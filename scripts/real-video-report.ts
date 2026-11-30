@@ -43,9 +43,26 @@ async function main() {
 
   // 지금 조회수(실시간) - Analytics 는 2~3일 늦게 채워져서 최근 영상이 0으로 보인다(2026-11-30 실측: 622번 Analytics 0 · 실제 122)
   const liveViews = new Map<string, number>();
+  const statusNote = new Map<string, string>();
   for (let i = 0; i < vids.length; i += 50) {
-    const r = await yt.videos.list({ part: ["statistics"], id: vids.slice(i, i + 50).map((v) => v.id) });
-    for (const it of r.data.items ?? []) liveViews.set(it.id!, Number(it.statistics?.viewCount ?? 0));
+    const r = await yt.videos.list({ part: ["statistics", "status", "contentDetails"], id: vids.slice(i, i + 50).map((v) => v.id) });
+    for (const it of r.data.items ?? []) {
+      liveViews.set(it.id!, Number(it.statistics?.viewCount ?? 0));
+      // 공개 상태·처리 상태·제한(2026-11-30: 644번이 4일째 조회 0 - 제한이 걸렸는지 보려고 추가). 평소와 다를 때만 줄 끝에 붙인다.
+      const st = it.status;
+      const flags: string[] = [];
+      if (st?.privacyStatus && st.privacyStatus !== "public") flags.push(`공개범위=${st.privacyStatus}`);
+      if (st?.uploadStatus && st.uploadStatus !== "processed") flags.push(`처리=${st.uploadStatus}`);
+      if (st?.rejectionReason) flags.push(`거절=${st.rejectionReason}`);
+      if (st?.failureReason) flags.push(`실패=${st.failureReason}`);
+      if (st?.madeForKids) flags.push("아동용");
+      const cd = it.contentDetails;
+      if (cd?.regionRestriction?.blocked?.length) flags.push(`차단국가 ${cd.regionRestriction.blocked.length}곳`);
+      if (cd?.regionRestriction?.allowed) flags.push(`허용국가만 ${cd.regionRestriction.allowed.length}곳`);
+      if (cd?.contentRating && Object.keys(cd.contentRating).length) flags.push(`등급=${JSON.stringify(cd.contentRating)}`);
+      if (cd?.licensedContent) flags.push("저작권 등록 콘텐츠 표시");
+      statusNote.set(it.id!, flags.join(" · "));
+    }
   }
   const today = new Date().toISOString().slice(0, 10);
   console.log(`── 최근 ${DAYS}일 유튜브 업로드 ${vids.length}편 (실제 영상은 제목으로 번호 짝짓기) ──`);
@@ -64,7 +81,7 @@ async function main() {
     }
     const kind = cfg ? (cfg.own ? "실제·본인" : "실제·파트너스") : "자동";
     console.log(
-      `${v.at.slice(5, 16).replace("T", " ")} ${kind.padEnd(7)} ${cfg ? `${cfg.number}번` : "   -"} 지금 조회 ${String(liveViews.get(v.id) ?? 0).padStart(5)} · (분석 반영 ${views}) · 유효 ${views ? Math.round((engaged / views) * 100) : 0}% · 끝까지 ${Math.round(pct)}% · 평균 ${Math.round(dur)}초 | ${v.title.slice(0, 50)} | ${v.id}`
+      `${v.at.slice(5, 16).replace("T", " ")} ${kind.padEnd(7)} ${cfg ? `${cfg.number}번` : "   -"} 지금 조회 ${String(liveViews.get(v.id) ?? 0).padStart(5)} · (분석 반영 ${views}) · 유효 ${views ? Math.round((engaged / views) * 100) : 0}% · 끝까지 ${Math.round(pct)}% · 평균 ${Math.round(dur)}초 | ${v.title.slice(0, 50)} | ${v.id}${statusNote.get(v.id) ? ` | ⚠ ${statusNote.get(v.id)}` : ""}`
     );
   }
   const missing = cfgs.filter((c) => c.title && !vids.some((v) => v.title.startsWith(c.title!.slice(0, 12)) || c.title!.startsWith(v.title.slice(0, 12))));
