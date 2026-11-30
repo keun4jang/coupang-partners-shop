@@ -50,7 +50,9 @@
 ## 실제 사용 영상 고르는 법 - "영상 먼저" (2026-11-27 사장님 "추천대로 진행")
 - 상품 이름으로 1688 을 뒤지면 같은 물건이 거의 안 나온다(11/26~27 20여 개 중 0). 그래서 1688 에서 사용 장면이 좋은 영상을 먼저 고르고,
   그 물건을 `real-find` 워크플로(search → add)로 쿠팡에서 찾아 번호를 새로 매긴다. 쿠팡 검색은 실행당 1회·장부 경유, 영상 하나에 2회까지.
-- **미리 만들어 쌓아 둔다(2026-11-30 사장님)**: 만든 영상은 `renders/real/wait-번호.mp4` 로 두면 게시 대기열이 하루 2편씩(`REAL_PER_DAY`) 올린다. 대기 영상을 2~3일치(4~6편) 유지하는 것이 목표.
+- **미리 만들어 쌓아 두고 하루 3편, 날마다 다른 시각에 올린다(2026-11-30 사장님 "업로드 시간 매일 다르게 해서 3개씩, 영상은 미리미리")**: 만든 영상은 `renders/real/wait-번호.mp4` 로 둔다.
+  예약 작업 `Salimtem-PublishQueue-Every20m`(20분마다, 창 없이)이 `scripts/real-publish-queue.sh` 를 불러 아침 07:00~09:30 · 점심 11:30~13:30 · 저녁 18:00~21:30 안의 그날 시각에 한 편씩 올린다(시각은 날짜로 정해짐).
+  대기 영상을 2~3일치(6~9편) 유지하는 것이 목표. 지금 바로 올릴 때만 `REAL_NOW=1`. 유튜브 하루 업로드 한도가 4편 안팎이라 3편을 넘기지 않는다.
 - 상품 사진과 영상 속 물건이 같은지 눈으로 확인한 것만 만든다. 스카우트(자동 수집)는 꺼 둔 그대로다.
 - **순서(2026-11-30 사장님)**: "근사장 상품을 먼저 시도해보고 마땅히 쓸 영상이 없으면 다른 가능한 상품들 찾아서" - 매 회차 근사장 상품(src/lib/ownProducts.ts) 영상부터 찾고, 없으면 파트너스 "영상 먼저"로 넘어간다.
   사장님은 직접 촬영할 환경이 안 된다("너가 자료 찾아서 진행", "저작권은 내가 알아서 할 테니 먼저 제작해서 업로드") - 촬영을 부탁하지 않는다. 근사장 상품은 구매자가 받는 물건과 영상 속 물건이 같아 보여야 한다.
@@ -108,10 +110,10 @@
 ## 새 PC 로 옮길 때 (2026-11-27 사장님 "매일 켜 놓는 컴퓨터로 옮길 거라 대비")
 1. 새 PC 에 Git 을 깔고 `C:\Projects` 에서 `git clone -b claude/blissful-noether-ofm9ww https://github.com/keun4jang/coupang-partners-shop.git`.
 2. 그 폴더에서 `powershell -ExecutionPolicy Bypass -File scripts\pc-setup.ps1` - 무료 도구(gh·node·python·ffmpeg) 설치, 글꼴 복사, npm ci, 대화 보관소 받기,
-   **게시 대기열 예약 작업 등록**(매일 17:15·로그인 3분 뒤 `scripts/real-publish-queue.sh` - Claude 가 꺼져 있어도 대기 영상이 올라간다). 여러 번 돌려도 된다.
+   **게시 대기열 예약 작업 등록**(20분마다 창 없이 `scripts/real-publish-queue.sh` - Claude 가 꺼져 있어도 대기 영상이 올라간다). 여러 번 돌려도 된다.
 3. 스크립트가 마지막에 알려 주는 "사장님이 직접 하실 일"(GitHub·Claude 로그인, 크롬 확장과 1688·윙·도매꾹 로그인, 크롬 다운로드 저장 위치 묻기 끄기, 절전 끄기)을 한다.
 4. `이어하기.cmd` 를 두 번 누른다. 옮기기 전에 예전 PC 의 대기 영상(renders/real/wait-*.mp4)은 다 게시해 비우는 것이 가장 깔끔하다(남았으면 같은 자리로 복사).
-- **2026-11-29 이사 완료**: 지금 PC 는 `D:\KEUN claude\projects\coupang-partners-shop`(윈도우 계정 User). 준비 스크립트 실행·예약 작업 등록(`Salimtem-PublishQueue-Daily` 매일 17:15, `-Logon` 로그인 3분 뒤 → `scripts\publish-queue.cmd`, 기록 `renders/real/queue-task.log`)까지 확인.
+- **2026-11-29 이사 완료**: 지금 PC 는 `D:\KEUN claude\projects\coupang-partners-shop`(윈도우 계정 User). 준비 스크립트 실행·예약 작업 등록까지 확인(11/30 에 `Salimtem-PublishQueue-Every20m` 하나로 바꿈 → `scripts\publish-queue-hidden.vbs` → `publish-queue.cmd`, 기록 `renders/real/queue-task.log`).
   폴더를 통째로 복사해 오면 이미 게시한 `wait-번호.mp4` 가 딸려 올 수 있다 - publish-log.txt 에 "게시 완료"가 있는 번호의 대기 파일은 지운다(안 지우면 같은 영상이 또 올라간다).
 - 저장소에 없는 PC 전용 자리: `renders/`(글꼴·대기 영상·게시 기록), `incoming-videos/`(받아 둔 원본), 크롬 로그인. 나머지는 전부 GitHub·Vercel·Supabase 에 있다.
 

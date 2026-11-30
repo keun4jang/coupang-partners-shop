@@ -49,19 +49,17 @@ if ($ghOk) {
 
 if (-not (Test-Tool "claude")) { $todo += "Claude Code 설치와 로그인 (설치 뒤 이 폴더에서 claude)" }
 
-# 게시 대기열 예약 작업: 매일 17:15 와 로그인할 때 renders/real/wait-번호.mp4 를 차례로 게시(Claude 가 꺼져 있어도 돈다)
-$cmd = Join-Path $root "scripts\publish-queue.cmd"
+# 게시 대기열 예약 작업: 20분마다(창 없이) scripts/real-publish-queue.sh 를 부른다 - 하루 3편을 날마다 다른 시각에 한 편씩 올린다(Claude 가 꺼져 있어도 돈다)
+$vbs = Join-Path $root "scripts\publish-queue-hidden.vbs"
 try {
-  $action = New-ScheduledTaskAction -Execute $cmd -WorkingDirectory $root
-  $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 3)
-  Register-ScheduledTask -TaskName "Salimtem-PublishQueue-Daily" -Action $action -Settings $set -Trigger (New-ScheduledTaskTrigger -Daily -At "17:15") -Force -ErrorAction Stop | Out-Null
-  Write-Host "[등록] 게시 대기열 예약 작업(매일 17:15, 놓치면 켜진 뒤 바로)"
+  $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument ('"' + $vbs + '"') -WorkingDirectory $root
+  $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+  $tr = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 20)
+  Register-ScheduledTask -TaskName "Salimtem-PublishQueue-Every20m" -Action $action -Settings $set -Trigger $tr -Force -ErrorAction Stop | Out-Null
+  Unregister-ScheduledTask -TaskName "Salimtem-PublishQueue-Daily" -Confirm:$false -ErrorAction SilentlyContinue
+  Unregister-ScheduledTask -TaskName "Salimtem-PublishQueue-Logon" -Confirm:$false -ErrorAction SilentlyContinue
+  Write-Host "[등록] 게시 대기열 예약 작업(20분마다, 창 없이)"
 } catch { $todo += "게시 대기열 예약 작업 등록 실패: $($_.Exception.Message)" }
-try {
-  $lt = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"; $lt.Delay = "PT3M"
-  Register-ScheduledTask -TaskName "Salimtem-PublishQueue-Logon" -Action $action -Settings $set -Trigger $lt -Force -ErrorAction Stop | Out-Null
-  Write-Host "[등록] 게시 대기열 예약 작업(로그인 3분 뒤)"
-} catch { Write-Host "[건너뜀] 로그인 때 실행 작업은 관리자 권한이 필요해 등록하지 않았습니다(매일 17:15 작업이 놓친 실행을 대신합니다)" }
 
 Write-Host ""
 Write-Host "=== 사장님이 직접 하실 일 ==="

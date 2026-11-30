@@ -4,8 +4,10 @@
 # - 오래된 파일부터 하나씩: real-uploads 브랜치에 올림 → real-upload 워크플로(publish=yes) → 성공하면 대기 파일 삭제
 # - 결과는 renders/real/publish-log.txt 에 남긴다(다음 세션의 SessionStart 훅이 읽어 Claude 에게 보여 준다)
 # - 실패하면(유튜브 한도 등) 거기서 멈춘다. 대기 파일은 남는다.
-# - 하루(한국 날짜) 게시 수 상한 PER_DAY(기본 2) - 2026-11-30 사장님 "영상은 미리미리 만들어 놓으면 안 되나?": 미리 여러 편을 쌓아 두고 하루 2편씩 나눠 올린다.
-#   급히 다 올릴 때만 REAL_PER_DAY=9 bash scripts/real-publish-queue.sh
+# - 하루(한국 날짜) 3편, 날마다 다른 시각(2026-11-30 사장님 "업로드 시간 매일 다르게 해서 3개씩, 영상은 미리미리 만들어 놓고"):
+#   아침 07:00~09:30 · 점심 11:30~13:30 · 저녁 18:00~21:30 안에서 날짜로 정해지는 시각 3개(slots). 예약 작업이 20분마다 이 스크립트를 부르고,
+#   지난 시각 수보다 오늘 올린 편수가 적을 때만 한 편 올리고 끝낸다(다음 편은 다음 번 실행에서).
+#   지금 바로 올릴 때: REAL_NOW=1 bash scripts/real-publish-queue.sh (하루 상한 REAL_PER_DAY 기본 3 은 그대로 지킨다)
 # 사용: bash scripts/real-publish-queue.sh [HHMM]   (HHMM = 이 UTC 시각 이후에 시작, 예: 0810 = 17:10 KST)
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -14,7 +16,7 @@ DIR=renders/real
 LOG=$DIR/publish-log.txt
 LOCK=$DIR/.queue.pid
 NOT_BEFORE=${1:-}
-PER_DAY=${REAL_PER_DAY:-2}
+PER_DAY=${REAL_PER_DAY:-3}
 
 if [ -f "$LOCK" ] && kill -0 "$(cat "$LOCK")" 2>/dev/null; then echo "이미 대기열이 돌고 있음(pid $(cat "$LOCK"))"; exit 0; fi
 echo $$ > "$LOCK"
@@ -25,6 +27,20 @@ hhmm() { echo $((10#$(date -u +%H%M))); }
 kst_day() {  # 한국 날짜. 인자는 기록의 시각(2026-11-30T01:23Z), 없으면 지금
   local t=${1:-}; t=${t%Z}; t=${t/T/ }
   if [ -n "$t" ]; then date -u -d "$t UTC +9 hours" +%F; else date -u -d "+9 hours" +%F; fi
+}
+slots() {  # 오늘(한국 날짜)의 게시 시각 3개를 "분" 으로 (날짜가 같으면 늘 같은 값)
+  local d h; d=$(kst_day)
+  h=$(printf '%s' "$d-a" | cksum | cut -d' ' -f1); echo $((420 + h % 151))    # 07:00~09:30
+  h=$(printf '%s' "$d-b" | cksum | cut -d' ' -f1); echo $((690 + h % 121))    # 11:30~13:30
+  h=$(printf '%s' "$d-c" | cksum | cut -d' ' -f1); echo $((1080 + h % 211))   # 18:00~21:30
+}
+kst_min() { local t; t=$(date -u -d "+9 hours" +%H:%M); echo $((10#${t%:*} * 60 + 10#${t#*:})); }
+fmt() { printf '%02d:%02d' $(($1 / 60)) $(($1 % 60)); }
+due_now() {  # 지금까지 지난 게시 시각 수 (하루 상한까지만)
+  local n=0 m now; now=$(kst_min)
+  for m in $(slots); do [ "$now" -ge "$m" ] && n=$((n+1)); done
+  [ "$n" -gt "$PER_DAY" ] && n=$PER_DAY
+  echo $n
 }
 done_today() {  # 오늘(한국 날짜) "게시 완료" 줄 수
   local today n=0 ts; today=$(kst_day)
@@ -40,7 +56,11 @@ fi
 while :; do
   f=$(ls -tr $DIR/wait-*.mp4 2>/dev/null | head -1)
   [ -n "$f" ] || { echo "대기 영상 없음"; break; }
-  if [ "$(done_today)" -ge "$PER_DAY" ]; then echo "오늘 게시 $(done_today)편 - 하루 상한 ${PER_DAY}편에 닿아 남은 $(ls $DIR/wait-*.mp4 | wc -l)편은 내일로"; break; fi
+  d=$(done_today)
+  if [ "$d" -ge "$PER_DAY" ]; then echo "오늘 게시 ${d}편 - 하루 ${PER_DAY}편을 채움. 남은 $(ls $DIR/wait-*.mp4 | wc -l)편은 내일"; break; fi
+  if [ -z "${REAL_NOW:-}" ] && [ "$d" -ge "$(due_now)" ]; then
+    echo "$(date -u -d '+9 hours' +%H:%M) 오늘 게시 ${d}편 · 오늘 시각 $(for m in $(slots); do fmt $m; printf ' '; done)· 대기 $(ls $DIR/wait-*.mp4 | wc -l)편 - 아직 다음 시각 전"; break
+  fi
   n=$(basename "$f" .mp4); n=${n#wait-}
   case "$n" in ''|*[!0-9]*) note "$f: 번호를 못 읽음 - 건너뜀"; mv "$f" "$f.bad"; continue;; esac
   while [ "$(gh run list --workflow real-upload.yml -L 1 --json status -q '.[0].status')" != "completed" ]; do sleep 30; done
@@ -55,6 +75,7 @@ while :; do
   if [ $rc -eq 0 ]; then
     note "${n}번: 게시 완료 $links"
     rm -f "$f"
+    [ -z "${REAL_NOW:-}" ] && break   # 한 번 실행에 한 편 - 다음 편은 다음 시각에
   else
     note "${n}번: 게시 실패(run $id) $links - 대기열 멈춤. 한쪽만 올라갔는지 확인할 것"
     exit 1
