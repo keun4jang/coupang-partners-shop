@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 실제 사용 영상 게시 대기열 (PC 에서 돈다). 2026-11-27 사장님 "터미널에서 클로드 켜면 자동으로 이어서".
 # - 대기 영상: renders/real/wait-<번호>.mp4 (깃에 안 올라가는 자리, PC 가 꺼졌다 켜져도 남는다)
-# - 오래된 파일부터 하나씩: real-uploads 브랜치에 올림 → real-upload 워크플로(publish=yes) → 성공하면 대기 파일 삭제
+# - 오래된 파일부터 하나씩: 이 PC 에서 scripts/real-upload.ts 로 바로 게시(깃허브 서버 안 씀) → 성공하면 대기 파일 삭제
 # - 결과는 renders/real/publish-log.txt 에 남긴다(다음 세션의 SessionStart 훅이 읽어 Claude 에게 보여 준다)
 # - 실패하면(유튜브 한도 등) 거기서 멈춘다. 대기 파일은 남는다.
 # - 하루(한국 날짜) 3편, 날마다 다른 시각(2026-11-30 사장님 "업로드 시간 매일 다르게 해서 3개씩, 영상은 미리미리 만들어 놓고"):
@@ -63,21 +63,32 @@ while :; do
   fi
   n=$(basename "$f" .mp4); n=${n#wait-}
   case "$n" in ''|*[!0-9]*) note "$f: 번호를 못 읽음 - 건너뜀"; mv "$f" "$f.bad"; continue;; esac
-  while [ "$(gh run list --workflow real-upload.yml -L 1 --json status -q '.[0].status')" != "completed" ]; do sleep 30; done
-  b=$(git hash-object -w "$f") && t=$(printf '100644 blob %s\t%s.mp4\n' "$b" "$n" | git mktree) && c=$(git commit-tree "$t" -m "실제 영상 ${n}번 (게시 대기)") \
-    && git push -q -f origin "$c:refs/heads/real-uploads" \
-    && gh workflow run real-upload.yml --ref "$REF" -f number="$n" -f publish=yes >/dev/null \
-    || { note "${n}번: 올리기 준비 실패 - 멈춤"; exit 1; }
-  sleep 15
-  id=$(gh run list --workflow real-upload.yml -L 1 --json databaseId -q '.[0].databaseId')
-  gh run watch "$id" --exit-status >/dev/null 2>&1; rc=$?
-  links=$(gh run view "$id" --log 2>/dev/null | grep -E "유튜브: |인스타: " | sed 's/^.*Z //' | tr '\n' ' ')
+  if [ "${REAL_VIA:-local}" = "github" ]; then
+    # 예전 길(깃허브 서버에서 게시) - PC 게시가 막혔을 때만: REAL_VIA=github
+    while [ "$(gh run list --workflow real-upload.yml -L 1 --json status -q '.[0].status')" != "completed" ]; do sleep 30; done
+    b=$(git hash-object -w "$f") && t=$(printf '100644 blob %s\t%s.mp4\n' "$b" "$n" | git mktree) && c=$(git commit-tree "$t" -m "실제 영상 ${n}번 (게시 대기)") \
+      && git push -q -f origin "$c:refs/heads/real-uploads" \
+      && gh workflow run real-upload.yml --ref "$REF" -f number="$n" -f publish=yes >/dev/null \
+      || { note "${n}번: 올리기 준비 실패 - 멈춤"; exit 1; }
+    sleep 15
+    id=$(gh run list --workflow real-upload.yml -L 1 --json databaseId -q '.[0].databaseId')
+    gh run watch "$id" --exit-status >/dev/null 2>&1; rc=$?
+    links=$(gh run view "$id" --log 2>/dev/null | grep -E "유튜브: |인스타: " | sed 's/^.*Z //' | tr '\n' ' ')
+  else
+    # 이 PC 에서 바로 게시(2026-12-01 사장님 "깃허브 말고 이 PC 로 작업이 돌아가도록") - 깃허브 서버를 쓰지 않는다
+    out=$(REAL_PUBLISH=yes npx tsx scripts/real-upload.ts "$n" "$f" 2>&1); rc=$?
+    id=local
+    echo "$out" | tail -25
+    links=$(echo "$out" | grep -E "유튜브: |인스타: " | tr '\n' ' ')
+  fi
   if [ $rc -eq 0 ]; then
     note "${n}번: 게시 완료 $links"
     rm -f "$f"
     [ -z "${REAL_NOW:-}" ] && break   # 한 번 실행에 한 편 - 다음 편은 다음 시각에
   else
-    note "${n}번: 게시 실패(run $id) $links - 대기열 멈춤. 한쪽만 올라갔는지 확인할 것"
+    # 실패한 영상은 대기에서 뺀다(20분 뒤 같은 영상을 또 올려 한쪽에 두 번 올라가는 일을 막는다). 확인 뒤 이름을 wait-번호.mp4 로 되돌리면 다시 시도.
+    mv "$f" "$DIR/failed-${n}.mp4"
+    note "${n}번: 게시 실패($id) $links - failed-${n}.mp4 로 빼 둠. 한쪽만 올라갔는지 확인할 것"
     exit 1
   fi
   sleep 60

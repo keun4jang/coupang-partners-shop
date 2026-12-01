@@ -31,7 +31,7 @@ if (-not (Test-Path "renders\real\font.ttf")) {
   else { $todo += "C:\Windows\Fonts\malgunbd.ttf 가 없습니다 - 굵은 한글 글꼴을 renders\real\font.ttf 로 복사" }
 } else { Write-Host "[있음] 글꼴" }
 
-if (Test-Tool "python") { python -m pip install --quiet numpy; Write-Host "[확인] python numpy" }
+if (Test-Tool "python") { python -m pip install --quiet numpy; python -m pip install --quiet -r scripts/supertonic-requirements.txt; Write-Host "[확인] python numpy, 목소리 엔진(supertonic - 처음 쓸 때 모델을 한 번 내려받음)" }
 if (Test-Tool "npm") {
   if (-not (Test-Path "node_modules")) { Write-Host "[설치] npm ci (몇 분 걸림)"; npm ci --no-audit --no-fund | Out-Null }
   node scripts/gen-version.mjs | Out-Null

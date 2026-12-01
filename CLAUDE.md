@@ -57,6 +57,17 @@
 - **순서(2026-11-30 사장님)**: "근사장 상품을 먼저 시도해보고 마땅히 쓸 영상이 없으면 다른 가능한 상품들 찾아서" - 매 회차 근사장 상품(src/lib/ownProducts.ts) 영상부터 찾고, 없으면 파트너스 "영상 먼저"로 넘어간다.
   사장님은 직접 촬영할 환경이 안 된다("너가 자료 찾아서 진행", "저작권은 내가 알아서 할 테니 먼저 제작해서 업로드") - 촬영을 부탁하지 않는다. 근사장 상품은 구매자가 받는 물건과 영상 속 물건이 같아 보여야 한다.
 
+## 이 PC 에서 돌린다 - 깃허브 서버를 쓰지 않는다 (2026-12-01 사장님 "깃허브 말고 이 PC 로 작업이 돌아가도록 - 깃허브로 돌리니까 다른 프로젝트 작업을 못 하고 있어")
+- 실제 사용 영상의 모든 단계를 PC 에서 한다. `gh workflow run …` 으로 서버를 부르지 않는다(PC 에서 막혔을 때만, 이유를 적고).
+  - 목소리+편집: `REAL_FONT=renders/real/font.ttf python scripts/real_video.py <번호> <원본 mp4> <상품 사진>` (REAL_VOICE_* 를 주지 않으면 PC 의 supertonic 으로 바로 녹음)
+  - 상품 사진 주소: `npx tsx scripts/real-video-image.ts <번호>` · 문구 미리보기: `REAL_PUBLISH=no npx tsx scripts/real-upload.ts <번호> <mp4>`
+  - 쿠팡에서 찾기·번호: `npx tsx scripts/real-find.ts search "<검색어>"` / `add "<검색어>" <productId> <카테고리>` (실행당 쿠팡 1회, 장부 경유는 같다)
+  - 근사장 번호: `npx tsx scripts/real-number.ts <등록상품ID>` · 번호 페이지만 열기: `REAL_PUBLISH=landing npx tsx scripts/real-upload.ts <번호> <아무 mp4>`
+  - 게시: `renders/real/wait-번호.mp4` 로 두면 예약 작업이 PC 에서 `scripts/real-upload.ts` 로 바로 올린다. 실패하면 `failed-번호.mp4` 로 빠진다(한쪽만 올라갔는지 확인 뒤 처리).
+  - 진단: `npx tsx scripts/real-video-report.ts` 등 scripts/*.ts 를 PC 에서 바로.
+- 비밀값은 PC 의 `.env.local`(읽지 않는다 - 훅이 막는다)과 Supabase app_settings 에서 스크립트가 직접 읽는다.
+- 깃허브에 남은 것: 저장소(커밋·push) 자체, `vercel-domain-sync`(사이트 코드가 바뀐 push 때만 - 문서·대본 커밋은 안 돈다). `longform-worker` 예약은 꺼 둠(자동 롱폼은 이미 정지 상태였음, `gh workflow enable longform.yml` 로 되살림).
+
 ## 본인 상품 (2026-10-07)
 - 목록: `src/lib/ownProducts.ts` OWN_PRODUCTS (쿠팡 윙에서 읽음). 큐잉 때 자동으로 DB 반영.
 - 하루 `own_product_daily`(기본 1)편. 링크는 상품 페이지 직행(파트너스 링크·subId 없음).

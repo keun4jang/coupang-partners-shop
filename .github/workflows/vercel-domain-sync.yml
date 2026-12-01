@@ -26,6 +26,13 @@ on:
   push:
     branches:
       - claude/coupang-partners-shortform-hinfcb
+    # 메모·영상 대본·안내 문서만 바뀐 커밋은 사이트가 그대로라 돌리지 않는다(2026-12-01 사장님 "깃허브 말고 이 PC 로" - 하루 십여 번 돌던 것을 줄임)
+    paths-ignore:
+      - "docs/**"
+      - ".claude/**"
+      - "tools/**"
+      - "**/*.md"
+      - "*.cmd"
 
 # project/team id 는 비밀정보 아님(공개 식별자) - 시크릿 아닌 값으로 둔다.
 env:
