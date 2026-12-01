@@ -18,6 +18,12 @@ on:
         default: "no"
         type: choice
         options: ["no", "yes", "landing", "newnumber"]
+      only:
+        description: "both = 유튜브·인스타 둘 다, youtube / instagram = 한쪽만(다른 쪽은 이미 올라갔을 때)"
+        required: false
+        default: "both"
+        type: choice
+        options: ["both", "youtube", "instagram"]
 
 concurrency:
   group: real-upload
@@ -69,6 +75,7 @@ jobs:
         env:
           NUM: ${{ github.event.inputs.number }}
           REAL_PUBLISH: ${{ github.event.inputs.publish }}
+          REAL_ONLY: ${{ github.event.inputs.only == 'both' && '' || github.event.inputs.only }}
         run: |
           case "$NUM" in ''|*[!0-9]*) echo "번호는 숫자만"; exit 1;; esac
           if [ "$REAL_PUBLISH" = "newnumber" ]; then npx tsx scripts/real-number.ts "$NUM"; exit $?; fi

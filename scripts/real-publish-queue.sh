@@ -80,6 +80,19 @@ while :; do
     id=local
     echo "$out" | tail -25
     links=$(echo "$out" | grep -E "유튜브: |인스타: " | tr '\n' ' ')
+    if [ $rc -eq 3 ]; then
+      # 유튜브는 PC 에서 올라갔고 인스타 설정이 PC 에 없다 → 인스타만 서버에서 이어 올린다(설정이 PC 에 생기면 이 길은 안 탄다)
+      yt=$(echo "$out" | grep -E "^유튜브: " | head -1)
+      while [ "$(gh run list --workflow real-upload.yml -L 1 --json status -q '.[0].status')" != "completed" ]; do sleep 30; done
+      b=$(git hash-object -w "$f") && t=$(printf '100644 blob %s\t%s.mp4\n' "$b" "$n" | git mktree) && c=$(git commit-tree "$t" -m "실제 영상 ${n}번 (인스타 게시 대기)") \
+        && git push -q -f origin "$c:refs/heads/real-uploads" \
+        && gh workflow run real-upload.yml --ref "$REF" -f number="$n" -f publish=yes -f only=instagram >/dev/null \
+        || { mv "$f" "$DIR/failed-${n}.mp4"; note "${n}번: $yt · 인스타 서버 게시 준비 실패 - failed-${n}.mp4 (유튜브는 올라감, 인스타만 다시)"; exit 1; }
+      sleep 15
+      id=$(gh run list --workflow real-upload.yml -L 1 --json databaseId -q '.[0].databaseId')
+      gh run watch "$id" --exit-status >/dev/null 2>&1; rc=$?
+      links="$yt $(gh run view "$id" --log 2>/dev/null | grep -E "인스타: " | sed 's/^.*Z //' | tr '\n' ' ')"
+    fi
   fi
   if [ $rc -eq 0 ]; then
     note "${n}번: 게시 완료 $links"

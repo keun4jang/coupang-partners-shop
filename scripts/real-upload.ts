@@ -69,10 +69,14 @@ async function main() {
   }
 
   await openLanding();
+  // REAL_ONLY=youtube|instagram: 한쪽만 올린다(2026-12-01 - PC 에는 인스타 설정이 없어 유튜브는 PC, 인스타는 서버에서 올릴 때 / 한쪽이 실패했을 때 다시 올릴 때)
+  const only = (process.env.REAL_ONLY ?? "").trim();
+  const SKIP = "(건너뜀)";
   let youtubeUrl = "";
   let youtubeNote = "";
   await loadYoutubeCredsFromSettings();
-  if (hasYoutubeEnv()) {
+  if (only === "instagram") youtubeUrl = SKIP;
+  else if (hasYoutubeEnv()) {
     try {
       const r = await uploadShortToYoutube({ localPath: videoPath, title, description, tags: ["살림템", "생활템", "정리", "Shorts"] });
       youtubeUrl = r.url;
@@ -85,7 +89,8 @@ async function main() {
 
   let instagramUrl = "";
   let instagramNote = "";
-  if ((await getSetting("instagram_paused")) === "1") instagramNote = "인스타 자동발행 일시중지 중";
+  if (only === "youtube") instagramUrl = SKIP;
+  else if ((await getSetting("instagram_paused")) === "1") instagramNote = "인스타 자동발행 일시중지 중";
   else if (hasInstagramEnv()) {
     try {
       await maybeRefreshInstagramToken();
@@ -109,7 +114,9 @@ async function main() {
   } catch (e) {
     console.warn("텔레그램 알림 실패:", (e as Error).message.slice(0, 100));
   }
-  // 둘 다 올라갔을 때만 성공(0) - 워크플로가 이때만 올린 파일을 지운다
+  // 둘 다 올라갔을 때만 성공(0) - 워크플로가 이때만 올린 파일을 지운다.
+  // 유튜브만 됐고 인스타는 "설정 없음"(PC)이면 3 - 대기열이 인스타만 서버에서 이어 올린다.
+  if (youtubeUrl && !instagramUrl && instagramNote === "인스타 설정 없음") process.exit(3);
   if (!youtubeUrl || !instagramUrl) process.exit(2);
 }
 main().catch((e) => {
