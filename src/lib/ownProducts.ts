@@ -50,7 +50,7 @@ export type Own = {
   price: string;
   productId: number;
   vendorItemId: number;
-  image: string; // image.coupangcdn.com/image/ 뒤 경로
+  image: string; // image.coupangcdn.com/image/ 뒤 경로 (근사장 목록에서 온 상품은 http 로 시작하는 전체 주소 - src/lib/ownList.ts)
   /** 실제 사용 영상으로만 소개하는 상품(2026-11-26 추가분) - 꺼 둔 자동 꿀팁 편성에는 넣지 않는다 */
   realOnly?: boolean;
 };
@@ -64,7 +64,7 @@ export function ownProductRow(o: Own) {
     source: "coupang",
     coupang_partner_url: null,
     affiliate_url: `https://www.coupang.com/vp/products/${o.productId}?vendorItemId=${o.vendorItemId}`,
-    image_url: `https://image.coupangcdn.com/image/${o.image}`,
+    image_url: /^https?:\/\//.test(o.image) ? o.image : `https://image.coupangcdn.com/image/${o.image}`,
     source_memo: `${OWN_MARKER} [own:${o.inv}] · ${OWN_SELLER_NAME} 본인 판매 상품 · 쿠팡 윙 등록상품ID ${o.inv}`,
     status: "paused",
   };

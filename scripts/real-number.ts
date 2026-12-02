@@ -14,6 +14,7 @@ dotenv.config({ path: ".env.local", quiet: true });
 dotenv.config({ quiet: true });
 import { supabaseAdmin } from "../src/lib/supabase";
 import { createVideoItem, ensureOwnProducts } from "../src/lib/videoItems";
+import { mergedOwnProducts } from "../src/lib/ownList";
 import type { Product } from "../src/types/db";
 
 const REAL_MARK = "[실제영상]";
@@ -21,12 +22,15 @@ const REAL_MARK = "[실제영상]";
 async function main() {
   const inv = (process.argv[2] ?? "").trim();
   if (!/^\d{6,}$/.test(inv)) throw new Error("사용: real-number.ts <등록상품ID(숫자)>");
-  const r = await ensureOwnProducts();
+  // 근사장 목록(PC 파일)을 합친 목록으로 DB 를 맞춘다. 목록을 못 읽으면 마지막 사본이나 ownProducts.ts 만으로 간다.
+  const merged = mergedOwnProducts();
+  if (merged.note) console.log(merged.note);
+  const r = await ensureOwnProducts(merged.products);
   console.log(`본인 상품 맞춤: 추가 ${r.added} · 갱신 ${r.updated}`);
 
   const db = supabaseAdmin();
   const { data: product, error } = await db.from("products").select("*").ilike("source_memo", `%[own:${inv}]%`).maybeSingle();
-  if (error || !product) throw new Error(`등록상품ID ${inv} 상품을 찾지 못했습니다 (ownProducts.ts 에 먼저 넣어야 합니다)`);
+  if (error || !product) throw new Error(`등록상품ID ${inv} 상품을 찾지 못했습니다 (근사장 목록이나 ownProducts.ts 에 있어야 하고, 사진을 못 찾은 상품은 빠집니다)`);
 
   const { data: had, error: hErr } = await db
     .from("video_items")

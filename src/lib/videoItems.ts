@@ -18,6 +18,7 @@ import {
   OWN_MARKER,
   OWN_PRODUCTS,
   ownProductRow,
+  type Own,
 } from "./ownProducts";
 
 // 자동 로테이션은 A/B/C. D(실사용 스톡영상 배경)는 텔레그램 "영상D" 로 명시 선택.
@@ -170,7 +171,7 @@ export async function queueDailyVideos(
  * [own:등록상품ID] 로 찾아 없으면 추가, 있으면 이름·가격·링크·사진을 갱신한다.
  * 큐잉 때마다 불려서, 목록을 고쳐 push 하면 다음 큐잉에 자동 반영된다(SQL 수동 실행 불필요).
  */
-export async function ensureOwnProducts(): Promise<{ added: number; updated: number }> {
+export async function ensureOwnProducts(list: Own[] = OWN_PRODUCTS): Promise<{ added: number; updated: number }> {
   const db = supabaseAdmin();
   const { data, error } = await db
     .from("products")
@@ -184,7 +185,7 @@ export async function ensureOwnProducts(): Promise<{ added: number; updated: num
   }
   let added = 0;
   let updated = 0;
-  for (const o of OWN_PRODUCTS) {
+  for (const o of list) {
     const row = ownProductRow(o);
     const id = byInv.get(o.inv);
     const { error: wErr } = id

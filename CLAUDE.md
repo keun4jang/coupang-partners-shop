@@ -77,6 +77,14 @@
 - 깃허브에 남은 것: 저장소(커밋·push) 자체, `vercel-domain-sync`(사이트 코드가 바뀐 push 때만 - 문서·대본 커밋은 안 돈다). `longform-worker` 예약은 꺼 둠(자동 롱폼은 이미 정지 상태였음, `gh workflow enable longform.yml` 로 되살림).
 
 ## 본인 상품 (2026-10-07)
+- **근사장 목록과 잇기(2026-12-02 사장님 "근사장(auto-business1)과 이 프로젝트를 PC 안에서 자동으로 잇는다 - 사람도 Claude 도 깃허브도 없이")**:
+  근사장 쪽 `..uto-business1\scriptsideo_push_list.py` 가 `dataideo_push\own_products.json`(영상으로 밀 상품, reason sold → viewed → new)을 쓴다. 근사장 폴더는 **읽기만** 한다.
+  - `src/lib/ownList.ts`(PC 전용, 사이트 코드에서 import 금지): 그 목록 + 손으로 적은 OWN_PRODUCTS 를 합친다. 같은 inv 는 목록 쪽 가격·productId·vendorItemId 우선. 사진은 근사장 등록 자료(coupang_payloads·domestic_payloads·agency_images)에서 찾고, 못 찾은 상품은 뺀다.
+  - 게시 대기열(`real-publish-queue.sh`)이 하루(한국 날짜) 한 번 `scripts/own-sync.ts` 를 불러 근사장 스크립트 실행 → 목록 읽기 → `renders/real/own-list.json`(사진 주소까지 든 마지막 사본)·`renders/real/own-candidates.txt`(고르는 순서) 를 쓴다. 근사장 쪽이 실패해도 게시는 그대로 간다(사본 → 없으면 ownProducts.ts).
+  - 번호 매기기 `real-number.ts <inv>` 가 합친 목록으로 DB 를 맞춘다(쿠팡 API 없음). 링크는 본인 상품 방식 그대로 `…/vp/products/{productId}?vendorItemId={vendorItemId}`.
+  - 고르는 순서: own-candidates.txt 위에서부터. 공급처 판매글(근사장 agency_products.csv 의 중국링크)의 영상이 곧 같은 물건의 영상이다. 영상이 없으면 다음 상품, 다 안 되면 파트너스 "영상 먼저".
+  - 시험과 채점(사장님): 근사장 상품 영상 5편(캠핑 팩 2편은 첫 3초를 다르게, 나머지 3편은 목록 순서대로) → 5편째 게시 2주 뒤 조회 합 5,000 · 쿠팡 이동 50 · 근사장 주문 1건. 못 미치면 근사장 먼저 순서를 풀고 원래대로.
+  - 아직 안 만든 것: 게시 기록 `renders/real/own_published.csv`(게시일시·영상 번호·inv·code·유튜브·인스타)와 조회·/go 수 적기.
 - 목록: `src/lib/ownProducts.ts` OWN_PRODUCTS (쿠팡 윙에서 읽음). 큐잉 때 자동으로 DB 반영.
 - 하루 `own_product_daily`(기본 1)편. 링크는 상품 페이지 직행(파트너스 링크·subId 없음).
 

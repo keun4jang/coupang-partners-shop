@@ -49,6 +49,19 @@ done_today() {  # 오늘(한국 날짜) "게시 완료" 줄 수
   echo $n
 }
 
+# 근사장 상품 목록 맞추기 - 하루(한국 날짜) 한 번(2026-12-02 사장님 "근사장과 이 프로젝트를 PC 안에서 자동으로 잇는다").
+# 근사장 쪽 스크립트가 실패해도 게시는 그대로 간다(마지막으로 읽은 목록이나 ownProducts.ts 로). 실패한 날은 세 번까지만 다시 해 본다.
+own_sync() {
+  local stamp=$DIR/.own-sync-day today st fails=0 out
+  today=$(kst_day); st=$(cat "$stamp" 2>/dev/null)
+  case "$st" in "$today ok"|"$today fail3") return 0;; "$today fail"*) fails=${st##*fail};; esac
+  out=$(timeout 180 npx tsx scripts/own-sync.ts 2>&1 | tail -3)
+  echo "$out"
+  if echo "$out" | grep -q "^OWN_SYNC ok"; then echo "$today ok" > "$stamp"; else echo "$today fail$((fails+1))" > "$stamp"; fi
+  return 0
+}
+own_sync
+
 if [ -n "$NOT_BEFORE" ]; then
   until [ "$(hhmm)" -ge $((10#$NOT_BEFORE)) ]; do sleep 120; done
 fi
