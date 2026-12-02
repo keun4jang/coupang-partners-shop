@@ -89,15 +89,6 @@ if FRAME == "none":
     FRAME = ""
 # 쇼츠·릴스 공통 안전 구간(1080x1920): 위 230 아래로, 아래 1430 위로(밑의 설명·버튼), 글자는 가운데 760 폭 안(x 160~920)(오른쪽 버튼 줄 피함)
 SAFE_TOP, SAFE_BOTTOM, CAP_W, CAP_SIZE, CAP_LINE, PAD = 230, 1430, 760, 58, 74, 18
-if FRAME:
-    vy = SAFE_TOP
-    vw = min(940, int((SAFE_BOTTOM - 2 * CAP_LINE - 50 - PAD - vy) * cw / ch) // 2 * 2)   # 자막 두 줄 자리를 남기고 틀 크기를 정한다
-else:
-    vw, vy = 1080, 140
-vx = (1080 - vw) // 2
-vh = round(vw * ch / cw)
-if FRAME:
-    vy += max(0, (SAFE_BOTTOM - 2 * CAP_LINE - 50 - PAD - SAFE_TOP - vh) // 2)   # 가로로 넓은 영상은 틀과 자막을 안전 구간 가운데로
 
 
 def fit_caption(text):
@@ -118,6 +109,20 @@ def fit_caption(text):
     while size > 40 and max(width(r, size) for r in rows) > CAP_W:
         size -= 2
     return [(r, size) for r in rows]
+# "for": 자막 아래 꼬리표 한 줄 - 누구에게 필요한 물건인지(2026-12-02 사장님 "자막 아래가 허전하니 로고라도 넣거나, 필요할 것 같은 특정인을 지칭해서 후킹")
+FOR = (spec.get("for") or "").strip() if FRAME else ""
+TAG_H, TAG_GAP = 68, 16
+ROWS = max(len(fit_caption(ln["caption"])) for ln in spec["lines"]) if FRAME else 1
+BELOW = max(2 * CAP_LINE, ROWS * CAP_LINE + TAG_GAP + TAG_H + 8) if FOR else 2 * CAP_LINE   # 틀 아래에 남길 자리(자막 + 꼬리표)
+if FRAME:
+    vy = SAFE_TOP
+    vw = min(940, int((SAFE_BOTTOM - BELOW - 50 - PAD - vy) * cw / ch) // 2 * 2)   # 자막 자리를 남기고 틀 크기를 정한다
+else:
+    vw, vy = 1080, 140
+vx = (1080 - vw) // 2
+vh = round(vw * ch / cw)
+if FRAME:
+    vy += max(0, (SAFE_BOTTOM - BELOW - 50 - PAD - SAFE_TOP - vh) // 2)   # 가로로 넓은 영상은 틀과 자막을 안전 구간 가운데로
 INK, INK2 = ("0x3B2F2A", "0x7A6A5E") if FRAME else ("white", "0xDDDDDD")
 vf = []
 src = "[0:v]"
@@ -183,6 +188,17 @@ if FRAME:
         td.line([(x, 0), (x + 12, 64)], fill=(245, 222, 196, 215), width=6)
     tape = tape.rotate(-4, expand=True, resample=Image.BICUBIC)
     fr.alpha_composite(tape, ((1080 - tape.width) // 2, vy - pad - tape.height // 2 - 4))
+    if FOR:
+        from PIL import ImageFont
+        size = 42
+        font = ImageFont.truetype(FONT, size)
+        while size > 30 and font.getlength(FOR) > CAP_W - 80:
+            size -= 2
+            font = ImageFont.truetype(FONT, size)
+        tw = int(font.getlength(FOR)) + 72
+        ty = cap_y + ROWS * CAP_LINE + TAG_GAP
+        d.rounded_rectangle([(1080 - tw) // 2, ty, (1080 + tw) // 2, ty + TAG_H], TAG_H // 2, fill=(236, 214, 186, 255))
+        d.text((540, ty + TAG_H // 2), FOR, font=font, fill=(59, 47, 42, 255), anchor="mm")
     fr.save(f"{OUT}/frame.png")
 else:
     run(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", SRC, "-frames:v", "1", "-vf",
