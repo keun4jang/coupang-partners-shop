@@ -78,7 +78,7 @@
 
 ## 본인 상품 (2026-10-07)
 - **근사장 목록과 잇기(2026-12-02 사장님 "근사장(auto-business1)과 이 프로젝트를 PC 안에서 자동으로 잇는다 - 사람도 Claude 도 깃허브도 없이")**:
-  근사장 쪽 `..uto-business1\scriptsideo_push_list.py` 가 `dataideo_push\own_products.json`(영상으로 밀 상품, reason sold → viewed → new)을 쓴다. 근사장 폴더는 **읽기만** 한다.
+  근사장 쪽 `../auto-business1/scripts/video_push_list.py` 가 `data/video_push/own_products.json`(영상으로 밀 상품, reason sold → viewed → new)을 쓴다. 근사장 폴더는 **읽기만** 한다.
   - `src/lib/ownList.ts`(PC 전용, 사이트 코드에서 import 금지): 그 목록 + 손으로 적은 OWN_PRODUCTS 를 합친다. 같은 inv 는 목록 쪽 가격·productId·vendorItemId 우선. 사진은 근사장 등록 자료(coupang_payloads·domestic_payloads·agency_images)에서 찾고, 못 찾은 상품은 뺀다.
   - 게시 대기열(`real-publish-queue.sh`)이 하루(한국 날짜) 한 번 `scripts/own-sync.ts` 를 불러 근사장 스크립트 실행 → 목록 읽기 → `renders/real/own-list.json`(사진 주소까지 든 마지막 사본)·`renders/real/own-candidates.txt`(고르는 순서) 를 쓴다. 근사장 쪽이 실패해도 게시는 그대로 간다(사본 → 없으면 ownProducts.ts).
   - 번호 매기기 `real-number.ts <inv>` 가 합친 목록으로 DB 를 맞춘다(쿠팡 API 없음). 링크는 본인 상품 방식 그대로 `…/vp/products/{productId}?vendorItemId={vendorItemId}`.
