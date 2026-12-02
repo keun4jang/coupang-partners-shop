@@ -51,6 +51,17 @@ async function runAll() {
       r = { status: "unknown", note: "연결 실패" };
     }
     r.at = Date.now();
+    // 로그인이 끊긴 순간(또는 쉬기 시작한 순간) 한 번만 화면 알림을 띄운다 - 아이콘의 "!" 만으로는 놓친다(12/2 에 1688 이 끊긴 걸 영상 받다가 알았음)
+    const was = state[key] && state[key].status;
+    if ((r.status === "out" || r.status === "rest") && was !== r.status) {
+      chrome.notifications.create("keep-" + key, {
+        type: "basic",
+        iconUrl: "icon.png",
+        title: "살림템 로그인 유지",
+        message: SITES[key].label + (r.status === "out" ? " 로그인이 끊겼어요. 다시 로그인해 주세요." : " 사람 확인 창이 떠서 이틀 쉽니다."),
+        requireInteraction: true,
+      });
+    }
     if (r.status === "in") r.lastIn = r.at;
     else if (state[key] && state[key].lastIn) r.lastIn = state[key].lastIn;
     state[key] = r;
@@ -78,4 +89,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     runAll().then(reply);
     return true;
   }
+});
+chrome.notifications.onClicked.addListener((id) => {
+  const key = id.replace("keep-", "");
+  if (SITES[key]) chrome.tabs.create({ url: SITES[key].loginUrl });
+  chrome.notifications.clear(id);
 });

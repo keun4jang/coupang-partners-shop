@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "살림템 로그인 유지",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "도매꾹·1688 을 3시간마다 한 번 조용히 불러 로그인이 끊기지 않게 한다. 비밀번호는 다루지 않는다. 쿠팡은 건드리지 않는다.",
-  "permissions": ["alarms", "storage", "cookies"],
+  "permissions": ["alarms", "storage", "cookies", "notifications"],
   "host_permissions": ["https://*.domeggook.com/*", "https://*.1688.com/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "살림템 로그인 유지", "default_popup": "popup.html" }
